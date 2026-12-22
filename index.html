@@ -99,6 +99,7 @@
         <div>
           <label class="text-[11px] text-zinc-400 block mb-1">Провайдер ИИ</label>
           <select id="apiProvider" class="w-full rounded-xl bg-black/60 border border-white/10 px-3 py-2 text-sm text-white">
+            <option value="server">Vercel Server (/api/chat • ключ скрыт)</option>
             <option value="local">Встроенный интеллект Сиэль (офлайн)</option>
             <option value="openrouter">OpenRouter API (openrouter/free)</option>
             <option value="gemini">Google Gemini API (gemini-3.8-flash)</option>
@@ -156,7 +157,7 @@
         <div class="truncate">
           <div class="flex items-center gap-2">
             <h1 class="text-sm font-extrabold tracking-widest text-white font-mono-hud">CIEL</h1>
-            <span class="text-[10px] font-mono-hud px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25">v1.1</span>
+            <span class="text-[10px] font-mono-hud px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25">v1.3</span>
             <span id="headerAutonomyBadge" class="hidden sm:inline text-[10px] font-mono-hud px-1.5 py-0.5 rounded bg-amber-400/10 text-amber-300 border border-amber-400/25">FULL AUTONOMY</span>
           </div>
           <p class="text-[10px] font-mono-hud text-zinc-400">SYSTEM ONLINE • <span id="cloudBadge" class="text-emerald-400">CLOUD: READY</span></p>
@@ -528,7 +529,7 @@
       xp: 0,
       streak: 1,
       autonomy: 'FULL',
-      apiProvider: 'local',
+      apiProvider: 'server',
       apiKey: '',
       memory: 'Главные цели: IELTS 8.0+ и SAT Math 800. Приоритет: дисциплина, ежедневная учёба, восстановление тела и честный анализ ошибок.',
       scores: { reading: 7.5, listening: 7.5, writing: 6.0, speaking: 6.5, sat: 710, body: 60 },
@@ -732,6 +733,17 @@
       const weakest = getWeakestIeltsSkill();
       const sys = `Ты — Манас: Сиэль (единый высший ИИ-разум, режим ${state.autonomy}, активная функция: ${activeFn}). Память игрока: ${state.memory}. Текущие баллы: Reading ${state.scores.reading}, Listening ${state.scores.listening}, Writing ${state.scores.writing}, Speaking ${state.scores.speaking}, SAT Math ${state.scores.sat}, Тело ${state.scores.body}%. Самое слабое место: ${weakest.name}. Отвечай строго на русском языке, кратко (2–4 предложения), начиная с «Уведомление.», «Ответ.» или «Подтверждено.».`;
 
+      if (state.apiProvider === 'server') {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: userText, systemPrompt: sys })
+        });
+        if (!res.ok) throw new Error('Server proxy unavailable');
+        const data = await res.json();
+        if (data.reply) return data.reply;
+        throw new Error('Empty reply');
+      }
       if (state.apiProvider === 'openrouter' && state.apiKey) {
         const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
@@ -856,7 +868,7 @@
       }).join('');
 
       // AI Tab
-      const modeName = state.apiProvider === 'local' ? 'Офлайн' : (state.apiKey ? state.apiProvider.toUpperCase() : 'Нет ключа');
+      const modeName = state.apiProvider === 'server' ? 'Vercel (ключ скрыт)' : (state.apiProvider === 'local' ? 'Офлайн' : (state.apiKey ? state.apiProvider.toUpperCase() : 'Нет ключа'));
       document.getElementById('activeFnLabel').textContent = `Функция: ${activeFn} • ИИ: ${modeName}`;
       document.getElementById('aiFnPills').innerHTML = AI_FUNCTIONS.map(f => `
         <button data-set-fn="${f.id}" class="px-3 py-1 rounded-full text-[11px] font-mono-hud font-semibold border whitespace-nowrap transition ${activeFn === f.id ? 'bg-sky-500 text-zinc-950 border-sky-400' : 'bg-black/50 text-zinc-400 border-white/10 hover:text-white'}">${f.label}</button>
