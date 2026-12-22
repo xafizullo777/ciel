@@ -125,7 +125,17 @@
         </div>
       </div>
 
-      <div class="flex gap-2 pt-2">
+      <div class="rounded-xl bg-black/45 border border-emerald-500/25 p-3 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-emerald-300 font-mono-hud">SUPABASE CLOUD</span>
+            <span id="modalCloudStatus" class="text-[10px] font-mono-hud text-zinc-300">Подключено</span>
+          </div>
+          <div class="flex gap-2">
+            <button id="pullCloudBtn" type="button" class="flex-1 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-[11px] font-mono-hud font-semibold transition">↓ Загрузить</button>
+            <button id="pushCloudBtn" type="button" class="flex-1 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-[11px] font-mono-hud font-semibold transition">↑ Сохранить</button>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
         <button id="saveSettingsBtn" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 font-bold text-xs font-mono-hud transition">СОХРАНИТЬ</button>
         <button id="exportJsonBtn" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold transition">JSON</button>
       </div>
@@ -146,10 +156,10 @@
         <div class="truncate">
           <div class="flex items-center gap-2">
             <h1 class="text-sm font-extrabold tracking-widest text-white font-mono-hud">CIEL</h1>
-            <span class="text-[10px] font-mono-hud px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25">v1.0</span>
+            <span class="text-[10px] font-mono-hud px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25">v1.1</span>
             <span id="headerAutonomyBadge" class="hidden sm:inline text-[10px] font-mono-hud px-1.5 py-0.5 rounded bg-amber-400/10 text-amber-300 border border-amber-400/25">FULL AUTONOMY</span>
           </div>
-          <p class="text-[10px] font-mono-hud text-zinc-400">SYSTEM ONLINE • МАНАС: СИЭЛЬ</p>
+          <p class="text-[10px] font-mono-hud text-zinc-400">SYSTEM ONLINE • <span id="cloudBadge" class="text-emerald-400">CLOUD: READY</span></p>
         </div>
       </div>
 
@@ -370,6 +380,71 @@
 
   <script>
     const STORAGE_KEY = 'ciel_system_v1';
+    const SUPABASE_URL = 'https://rgpwdinapcpykvegwlvf.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_RzRjDKwnqLP4z-KpPOcmMw_UfYeLA0I';
+    let cloudSyncTimer = null;
+
+    function setCloudStatus(text, cls) {
+      const b = document.getElementById('cloudBadge');
+      const m = document.getElementById('modalCloudStatus');
+      if (b) { b.textContent = text; b.className = cls || 'text-emerald-400'; }
+      if (m) m.textContent = text;
+    }
+
+    async function pushToSupabase(silent) {
+      try {
+        setCloudStatus('CLOUD: SYNCING...', 'text-amber-300');
+        const payload = Object.assign({}, state);
+        delete payload.apiKey; // API kalitini bulutga yubormaymiz (xavfsizlik)
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/ciel_state?on_conflict=id`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({ id: 'main', data: payload, updated_at: new Date().toISOString() })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setCloudStatus('CLOUD: SYNCED', 'text-emerald-400');
+        if (!silent) showToast('Сохранено в Supabase');
+      } catch (e) {
+        setCloudStatus('CLOUD: LOCAL', 'text-amber-400');
+        if (!silent) showToast('Ошибка синхронизации (проверь RLS)');
+      }
+    }
+
+    async function pullFromSupabase(silent) {
+      try {
+        setCloudStatus('CLOUD: LOADING...', 'text-amber-300');
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/ciel_state?id=eq.main&select=data`, {
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`
+          }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows[0] && rows[0].data && Object.keys(rows[0].data).length > 0) {
+          const keepKey = state.apiKey || '';
+          state = Object.assign(defaultState(), rows[0].data, {
+            scores: Object.assign(defaultState().scores, (rows[0].data.scores || {}))
+          });
+          state.apiKey = keepKey;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderAll();
+          if (!silent) showToast('Загружено из Supabase');
+        } else if (!silent) {
+          showToast('В облаке пока пусто — отправляю текущие данные');
+          await pushToSupabase(true);
+        }
+        setCloudStatus('CLOUD: SYNCED', 'text-emerald-400');
+      } catch (e) {
+        setCloudStatus('CLOUD: LOCAL', 'text-amber-400');
+        if (!silent) showToast('Не удалось загрузить из облака');
+      }
+    }
 
     const AI_FUNCTIONS = [
       { id: 'Planner', label: 'Planner', desc: 'Строит план' },
@@ -486,6 +561,8 @@
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => pushToSupabase(true), 900);
     }
 
     function getLevelInfo(totalXP) {
@@ -962,9 +1039,13 @@
       showToast('JSON экспорт готов');
     });
 
+    document.getElementById('pullCloudBtn').addEventListener('click', () => pullFromSupabase(false));
+    document.getElementById('pushCloudBtn').addEventListener('click', () => pushToSupabase(false));
+
     // Init
     switchTab('home');
     renderAll();
+    pullFromSupabase(true);
     if (waveRaf) cancelAnimationFrame(waveRaf);
     waveRaf = requestAnimationFrame(animateWave);
   </script>
