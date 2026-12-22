@@ -1,6 +1,7 @@
 {
   "name": "Манас: Сиэль v1.0",
   "short_name": "Сиэль",
+  "description": "Личная ИИ-система развития, IELTS Intelligence Engine и древо навыков.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#06080d",
