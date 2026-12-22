@@ -1,10 +1,43 @@
 {
-  "name": "Манас: Сиэль v1.0",
-  "short_name": "Сиэль",
-  "description": "Личная ИИ-система развития, IELTS Intelligence Engine и древо навыков.",
+  "name": "Манас: Сиэль (CIEL v2.0)",
+  "short_name": "CIEL",
+  "description": "Персональная ИИ-операционная система развития: CIEL CORE, 7 функций ИИ, 9 сфер, IELTS/SAT интеллект, память и голос.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#06080d",
-  "theme_color": "#06080d",
-  "lang": "ru"
+  "orientation": "portrait",
+  "background_color": "#05070c",
+  "theme_color": "#05070c",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Запустить день",
+      "short_name": "Старт",
+      "url": "./index.html#home"
+    },
+    {
+      "name": "Голосовой чат CIEL",
+      "short_name": "Сиэль",
+      "url": "./index.html#ai"
+    },
+    {
+      "name": "Миссии",
+      "short_name": "Миссии",
+      "url": "./index.html#missions"
+    }
+  ]
 }

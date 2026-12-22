@@ -1,0 +1,7 @@
+{
+  "name": "ciel-personal-ai-os",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CIEL v2.0 (Манас: Сиэль) — Personal AI Operating System"
+}

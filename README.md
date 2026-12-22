@@ -1,15 +1,44 @@
-# Манас: Сиэль (Ciel v1.0)
+# Манас: Сиэль (CIEL v2.0) — Personal AI Operating System
 
-Личная ИИ-система развития (PWA / Web App) с режимом **FULL AUTONOMY**, **IELTS Intelligence Engine**, **7 функциями единого ИИ** и полным **Древом навыков (8 направлений, 32 навыка)**.
+**CIEL** — модульная персональная ИИ-система развития (PWA + Vercel Serverless Backend), построенная на базе **CIEL CORE** с поддержкой **7 специализированных функций ИИ**, **9 сфер развития (36 навыков)**, **структурированной долгосрочной памяти**, **доказательной оценки миссий (Evaluator)**, **журнала XP** и **мультиязычного голоса (RU / UZ / EN)**.
 
-## Как запустить на GitHub Pages (бесплатно)
-1. Создайте новый публичный репозиторий на GitHub (например, `ciel`).
-2. Загрузите файлы из этого архива (`index.html`, `manifest.json`, `README.md`).
-3. Откройте **Settings → Pages → Source: Deploy from a branch → Branch: main / (root) → Save**.
-4. Через 1–2 минуты сайт откроется по ссылке `https://<ваш-username>.github.io/ciel/`.
+## Важное исправление по деплою (Vercel vs GitHub Pages)
+- **GitHub Pages** обслуживает только статические файлы и **НЕ может выполнять `/api/chat.js`**.
+- Для скрытия API-ключей и работы живого Gemini ИИ используйте **Vercel** (подключается напрямую к вашему GitHub-репозиторию).
 
-## Как установить как приложение на Android
-Откройте ссылку в Chrome → меню `⋮` → **Добавить на главный экран**.
+## Структура проекта
+```text
+├── index.html               # Оболочка UI, голографический реактор, 5 вкладок, модальные окна
+├── manifest.json            # PWA-манифест с иконками и ярлыками Android
+├── sw.js                    # Service Worker (офлайн-кэширование оболочки)
+├── vercel.json              # Заголовки безопасности и кэширования Vercel
+├── api/chat.js              # Защищённый серверный шлюз (Gemini 4 Hydrogen -> 3.8 Flash -> OpenRouter)
+├── supabase/migration_v2.sql# Безопасная миграция 12 таблиц с RLS (сохраняет legacy ciel_state)
+├── assets/                  # Оптимизированные изображения и PWA-иконки
+└── js/
+    ├── config.js            # 9 сфер, 36 навыков, 7 функций ИИ, ранги
+    ├── state.js             # Единое состояние, миграция с v1, журнал XP, аналитика
+    ├── db.js                # Синхронизация Supabase и health-check /api/chat
+    ├── core.js              # CIEL CORE (оркестрация ИИ, память, генерация/оценка миссий)
+    ├── voice.js             # Голосовой движок (SpeechRecognition + SpeechSynthesis + Canvas)
+    └── app.js               # Контроллер интерфейса
+```
 
-## Подключение живого ИИ
-Откройте настройки (⚙️) внутри приложения → выберите **OpenRouter API** (`openrouter/free`) или **Google Gemini API** → вставьте ваш ключ → **СОХРАНИТЬ**.
+## Настройка Vercel (обязательно для ИИ)
+1. Загрузите архив в ваш GitHub-репозиторий `ciel` и выполните `bash deploy.sh`.
+2. В **Vercel → Project → Settings → Environment Variables** добавьте:
+   - `GEMINI_API_KEY` — бесплатный ключ из Google AI Studio (`aistudio.google.com`)
+   - *(опционально)* `OPENROUTER_API_KEY` — резервный ключ OpenRouter (`openrouter.ai`)
+3. После добавления ключей выполните **Redeploy**.
+
+## Настройка Supabase
+- Legacy-синхронизация `public.ciel_state` работает сразу из коробки.
+- Для перехода на многопользовательскую нормализованную архитектуру (12 таблиц с owner-only RLS) выполните `supabase/migration_v2.sql` в Supabase SQL Editor (старую таблицу `ciel_state` миграция не удаляет).
+
+## Установка на Android
+Откройте ссылку Vercel в Chrome → меню `⋮` → **Добавить на главный экран**.
+
+## Безопасность и ограничения
+- Приватные ключи (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `service_role`) **никогда** не хранятся в `index.html`, `js/*` или `localStorage`.
+- Офлайн-режим кэширует интерфейс и локальные данные, но запросы к Gemini и Supabase требуют интернета.
+- Фоновое прослушивание «wake-word» при выключенном экране ограничено Android Chrome.
